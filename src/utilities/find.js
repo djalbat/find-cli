@@ -1,84 +1,162 @@
 "use strict";
 
-import { fileSystemUtilities } from "necessary";
+import { fileSystemUtilities, asynchronousUtilities } from "necessary";
 
 import find from "../find";
 
 import { red, green } from "../utilities/log";
-import { synchronousIsFilePathIgnored, synchronousIsDirectoryPathIgnored } from "../isIgnored/synchronous";
-import { asynchronousIsFilePathIgnored, asynchronousIsDirectoryPathIgnored } from "../isIgnored/asynchronous";
 import { isDirectoryPathRootDirectoryPath, entryPathsFromEntryNamesAndDirectoryPath } from "../utilities/path";
+import { isFilePathIgnored as synchronousIsFilePathIgnored, isDirectoryPathIgnored as synchronousIsDirectoryPathIgnored } from "../isIgnored/synchronous";
+import { isFilePathIgnored as asynchronousIsFilePathIgnored, isDirectoryPathIgnored as asynchronousIsDirectoryPathIgnored } from "../isIgnored/asynchronous";
 
-const { readDirectory, isEntryDirectory } = fileSystemUtilities;
+const { whilst } = asynchronousUtilities,
+      { readDirectory, isEntryDirectory } = fileSystemUtilities;
 
-export default function findInEntries(entryPaths, callback, context) {
-  let synchronous = true;
+export default function findInEntries(entryPaths, proceed, abort, context) {
+  let completed = true;
 
-  let entryNamesLength;
+  const entryPathsLength = entryPaths.length,
+        lastIndex = entryPathsLength - 1;
 
-  entryNamesLength = entryPaths.length;
+  whilst((next, done, context, index) => {
+    if (index > lastIndex) {
+      done();
 
-  while (entryNamesLength > 0) {
-    const entryPath = entryPaths.shift();
-
-    synchronous = findInEntry(entryPath, entryPaths, callback, context);
-
-    if (!synchronous) {
-      break;
+      return;
     }
 
-    entryNamesLength = entryPaths.length;
-  }
+    const entryPath = entryPaths[index],
+          proceed = next; ///
 
-  return synchronous;
+    findInEntry(entryPath, proceed, () => {
+      completed = false;
+
+      done();
+    }, context);
+  }, done, context);
+
+  function done() {
+    completed ?
+      proceed() :
+        abort();
+  }
 }
 
-function findInEntry(entryPath, entryPaths, callback, context) {
-  let synchronous;
+function findInEntry(entryPath, proceed, abort, context) {
+  setImmediate(() => {
+    const path = entryPath, ///
+          directory = isEntryDirectory(path);
 
-  const path = entryPath,
-        directory = isEntryDirectory(path);
+    if (directory) {
+      const directoryPath = entryPath; ///
 
-  if (directory) {
-    const directoryPath = entryPath; ///
+      findInDirectory(directoryPath, proceed, abort, context);
+    } else {
+      const filePath = entryPath;  ///
 
-    synchronous = findInDirectory(directoryPath, (pathIgnored) => {
-      const synchronous = (pathIgnored !== null) ?
-                            findInEntries(entryPaths, callback, context) :
-                              true;
-
-      if (synchronous) {
-        callback(pathIgnored);
-      }
-    }, context);
-  } else {
-    const filePath = entryPath;  ///
-
-    synchronous = findInFile(filePath, (pathIgnored) => {
-      const synchronous = (pathIgnored !== null) ?
-                            findInEntries(entryPaths, callback, context) :
-                              true;
-      if (synchronous) {
-        callback(pathIgnored);
-      }
-    }, context);
-  }
-
-  if (synchronous) {
-    synchronous = findInEntries(entryPaths, callback, context);
-  }
-
-  return synchronous;
+      findInFile(filePath, proceed, abort, context);
+    }
+  });
 }
 
-function findInFile(filePath, callback, context) {
-  let synchronous;
-
+function findInFile(filePath, proceed, abort, context) {
   const filePathIgnored = synchronousIsFilePathIgnored(filePath, context);
 
   if (filePathIgnored !== null) {
-    synchronous = true;
+    const ignored = filePathIgnored;  ///
 
+    processFile(filePath, ignored, proceed, abort, context);
+
+    return;
+  }
+
+  asynchronousIsFilePathIgnored(filePath, () => {
+    const { filePathIgnored } = context;
+
+    delete context.filePathIgnored;
+
+    const ignored = filePathIgnored;  ///
+
+    processFile(filePath, ignored, proceed, abort, context);
+  }, abort, context);
+}
+
+function findInDirectory(directoryPath, proceed, abort, context) {
+  const directoryPathIgnored = synchronousIsDirectoryPathIgnored(directoryPath, context);
+
+  if (directoryPathIgnored !== null) {
+    const ignored = directoryPathIgnored; ///
+
+    processDirectory(directoryPath, ignored, proceed, abort, context);
+
+    return;
+  }
+
+  asynchronousIsDirectoryPathIgnored(directoryPath, () => {
+    const { directoryPathIgnored } = context;
+
+    delete context.directoryPathIgnored;
+
+    const ignored = directoryPathIgnored; ///
+
+    processDirectory(directoryPath, ignored, proceed, abort, context);
+  }, abort, context);
+}
+
+function processFile(filePath, ignored, proceed, abort, context) {
+  const { quietly } = context;
+
+  if (!quietly) {
+    let message;
+
+    const { format, ruleString } = context;
+
+    message = ignored ?
+                `Ignore ${filePath}`:
+                  `Permit ${filePath}`;
+
+    if (format) {
+      message = ignored ?
+                  red(message) :
+                    green(message);
+    }
+
+    message = `${message} ${ruleString}`;
+
+    console.log(message);
+  }
+
+  if (ignored) {
+    proceed();
+
+    return;
+  }
+
+  let { filesTotal } = context;
+
+  filesTotal++;
+
+  Object.assign(context, {
+    filesTotal
+  });
+
+  const { dryRun } = context;
+
+  if (dryRun) {
+    proceed();
+
+    return;
+  }
+
+  find(filePath, context);
+
+  proceed();
+}
+
+function processDirectory(directoryPath, ignored, proceed, abort, context) {
+  const directoryPathRootDirectoryPath = isDirectoryPathRootDirectoryPath(directoryPath, context);
+
+  if (!directoryPathRootDirectoryPath) {
     const { quietly } = context;
 
     if (!quietly) {
@@ -86,12 +164,12 @@ function findInFile(filePath, callback, context) {
 
       const { format, ruleString } = context;
 
-      message = filePathIgnored ?
-                  `Ignore ${filePath}`:
-                    `Permit ${filePath}`;
+      message = ignored ?
+                  `Ignore ${directoryPath}/` :
+                    `Permit ${directoryPath}/`;
 
       if (format) {
-        message = filePathIgnored ?
+        message = ignored ?
                     red(message) :
                       green(message);
       }
@@ -100,100 +178,24 @@ function findInFile(filePath, callback, context) {
 
       console.log(message);
     }
-
-    if (!filePathIgnored) {
-      let { filesTotal } = context;
-
-      filesTotal++;
-
-      Object.assign(context, {
-        filesTotal
-      });
-
-      const { dryRun } = context;
-
-      if (!dryRun) {
-        find(filePath, context);
-      }
-    }
-  } else {
-    synchronous = false;
-
-    asynchronousIsFilePathIgnored(filePath, context, (pathIgnored) => {
-      const synchronous = (pathIgnored !== null) ?
-                            findInFile(filePath, callback, context) :
-                              true;
-
-      if (synchronous) {
-        callback(pathIgnored);
-      }
-    });
   }
 
-  return synchronous;
-}
+  if (ignored) {
+    proceed();
 
-function findInDirectory(directoryPath, callback, context) {
-  let synchronous;
-
-  const directoryPathIgnored = synchronousIsDirectoryPathIgnored(directoryPath, context);
-
-  if (directoryPathIgnored !== null) {
-    synchronous = true;
-
-    const directoryPathRootDirectoryPath = isDirectoryPathRootDirectoryPath(directoryPath, context);
-
-    if (!directoryPathRootDirectoryPath) {
-      const { quietly } = context;
-
-      if (!quietly) {
-        let message;
-
-        const { format, ruleString } = context;
-
-        message = directoryPathIgnored ?
-                   `Ignore ${directoryPath}/` :
-                     `Permit ${directoryPath}/`;
-
-        if (format) {
-          message = directoryPathIgnored ?
-                      red(message) :
-                        green(message);
-        }
-
-        message = `${message} ${ruleString}`;
-
-        console.log(message);
-      }
-    }
-
-    if (!directoryPathIgnored) {
-      let { directoriesTotal } = context;
-
-      directoriesTotal++;
-
-      Object.assign(context, {
-        directoriesTotal
-      });
-
-      const entryNames = readDirectory(directoryPath),
-            entryPaths = entryPathsFromEntryNamesAndDirectoryPath(entryNames, directoryPath);
-
-      synchronous = findInEntries(entryPaths, callback, context);
-    }
-  } else {
-    synchronous = false;
-
-    asynchronousIsDirectoryPathIgnored(directoryPath, context, (pathIgnored) => {
-      const synchronous = (pathIgnored !== null) ?
-                            findInDirectory(directoryPath, callback, context) :
-                              true;
-
-      if (synchronous) {
-        callback(pathIgnored);
-      }
-    });
+    return;
   }
 
-  return synchronous;
+  let { directoriesTotal } = context;
+
+  directoriesTotal++;
+
+  Object.assign(context, {
+    directoriesTotal
+  });
+
+  const entryNames = readDirectory(directoryPath),
+        entryPaths = entryPathsFromEntryNamesAndDirectoryPath(entryNames, directoryPath);
+
+  findInEntries(entryPaths, proceed, abort, context);
 }

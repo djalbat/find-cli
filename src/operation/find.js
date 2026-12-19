@@ -9,6 +9,26 @@ import { retrieveRootDirectoryPaths,
          retrievePermittedDirectoryPathRules } from "../configuration";
 
 export default function findOperation(proceed, abort, context) {
+  const rootDirectoryPaths = prepare(context),
+        entryPaths = rootDirectoryPaths;  ///
+
+  findInEntries(
+    entryPaths,
+    () => {
+      cleanUp(context);
+
+      proceed();
+    },
+    () => {
+      cleanUp(context);
+
+      abort();
+    },
+    context
+  );
+}
+
+function prepare(context) {
   const rootDirectoryPaths = retrieveRootDirectoryPaths(),
         ignoredFilePathRules = retrieveIgnoredFilePathRules(),
         permittedFilePathRules = retrievePermittedFilePathRules(),
@@ -23,32 +43,13 @@ export default function findOperation(proceed, abort, context) {
     permittedDirectoryPathRules
   });
 
-  const entryPaths = [  ///
-          ...rootDirectoryPaths
-        ],
-        synchronous = findInEntries(entryPaths, (pathIgnored) => {
-          delete context.rootDirectoryPaths;
-          delete context.ignoredFilePathRules;
-          delete context.permittedFilePathRules;
-          delete context.ignoredDirectoryPathRules;
-          delete context.permittedDirectoryPathRules;
+  return rootDirectoryPaths;
+}
 
-          if (pathIgnored === null) {
-            abort();
-
-            return;
-          }
-
-          proceed();
-        }, context);
-
-  if (synchronous) {
-    delete context.rootDirectoryPaths;
-    delete context.ignoredFilePathRules;
-    delete context.permittedFilePathRules;
-    delete context.ignoredDirectoryPathRules;
-    delete context.permittedDirectoryPathRules;
-
-    proceed();
-  }
+function cleanUp(context) {
+  delete context.rootDirectoryPaths;
+  delete context.ignoredFilePathRules;
+  delete context.permittedFilePathRules;
+  delete context.ignoredDirectoryPathRules;
+  delete context.permittedDirectoryPathRules;
 }

@@ -7,48 +7,121 @@ import ignoreOrPermitPathPromptOperation from "../operation/prompt/ignoreOrPermi
 import { executeOperations } from "../utilities/operation";
 import { stripRootDirectoryFromPath } from "../utilities/path";
 
-export function asynchronousIsFilePathIgnored(filePath, context, callback) {
+export function isFilePathIgnored(filePath, proceed, abort, context) {
   filePath = stripRootDirectoryFromPath(filePath, context); ///
 
   const path = filePath,  ///
         directory = false;
 
-  asynchronousIsPathIgnored(path, directory, context, callback);
+  prepare();
+
+  isPathIgnored(
+    path,
+    directory,
+    () => {
+      cleanUp();
+
+      proceed();
+    },
+    () => {
+      cleanUp();
+
+      abort();
+    },
+    context
+  );
+
+  function prepare() {
+    const pathIgnored = null;
+
+    Object.assign(context, {
+      pathIgnored
+    });
+  }
+
+  function cleanUp() {
+    const { pathIgnored } = context;
+
+    delete context.pathIgnored;
+
+    if (pathIgnored !== null) {
+      const filePathIgnored = pathIgnored;  ///
+
+      Object.assign(context, {
+        filePathIgnored
+      });
+    }
+  }
 }
 
-export function asynchronousIsDirectoryPathIgnored(directoryPath, context, callback) {
+export function isDirectoryPathIgnored(directoryPath, proceed, abort, context) {
   directoryPath = stripRootDirectoryFromPath(directoryPath, context);  ///
 
   const path = directoryPath,  ///
         directory = true;
 
-  asynchronousIsPathIgnored(path, directory, context, callback);
+  prepare();
+
+  isPathIgnored(
+    path,
+    directory,
+    () => {
+      cleanUp();
+
+      proceed();
+    },
+    () => {
+      cleanUp();
+
+      abort();
+    },
+    context
+  );
+
+  function prepare() {
+    const pathIgnored = null;
+
+    Object.assign(context, {
+      pathIgnored
+    });
+  }
+
+  function cleanUp() {
+    const { pathIgnored } = context;
+
+    delete context.pathIgnored;
+
+    if (pathIgnored !== null) {
+      const directoryPathIgnored = pathIgnored;  ///
+
+      Object.assign(context, {
+        directoryPathIgnored
+      });
+    }
+  }
 }
 
-function asynchronousIsPathIgnored(path, directory, context, callback) {
+function isPathIgnored(path, directory, proceed, abort, context) {
   const operations = [
           ignoreOrPermitPathPromptOperation,
           pathRulePromptOperation,
           updatePathRulesOperation
         ],
-        pathRule = null,
-        pathIgnored = null;
+        pathRule = null;
 
   Object.assign(context, {
     path,
     directory,
-    pathRule,
-    pathIgnored
+    pathRule
   });
 
   executeOperations(operations, (completed) => {
-    const { pathIgnored } = context;
-
     delete context.path;
     delete context.directory;
     delete context.pathRule;
-    delete context.pathIgnored;
 
-    callback(pathIgnored);
+    completed ?
+      proceed() :
+        abort();
   }, context);
 }

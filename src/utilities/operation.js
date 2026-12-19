@@ -18,14 +18,13 @@ export function executeOperations(operations, callback, context) {
     }
 
     const operation = operations[index],
-          proceed = next, ///
-          abort = () => {
-            completed = false;
+          proceed = next; ///
 
-            done();
-          };
+    operation(proceed, () => {
+      completed = false;
 
-    operation(proceed, abort, context);
+      done();
+    }, context);
   }, done, context);
 
   function done() {

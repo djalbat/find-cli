@@ -20,7 +20,7 @@ export default function ruleOperation(proceed, abort, context) {
   }
 
   const { string } = context,
-        anchored = true,
+        anchored = false,
         directory = false,
         rule = ruleFromStringAnchoredAndDirectory(string, anchored, directory);
 

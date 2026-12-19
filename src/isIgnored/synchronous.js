@@ -4,7 +4,7 @@ import { EMPTY_STRING } from "../constants";
 import { addTrailingForwardSlash } from "../utilities/string";
 import { stripRootDirectoryFromPath } from "../utilities/path";
 
-export function synchronousIsFilePathIgnored(filePath, context) {
+export function isFilePathIgnored(filePath, context) {
   let filePathIgnored = null;
 
   filePath = stripRootDirectoryFromPath(filePath, context);  ///
@@ -49,7 +49,7 @@ export function synchronousIsFilePathIgnored(filePath, context) {
   return filePathIgnored;
 }
 
-export function synchronousIsDirectoryPathIgnored(directoryPath, context) {
+export function isDirectoryPathIgnored(directoryPath, context) {
   let directoryPathIgnored = null;
 
   directoryPath = stripRootDirectoryFromPath(directoryPath, context);  ///
