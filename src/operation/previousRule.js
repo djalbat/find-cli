@@ -7,9 +7,9 @@ import { updatePreviousRules, retrievePreviousRules } from "../configuration";
 const { filter } = arrayUtilities;
 
 export default function previousRuleOperation(proceed, abort, context) {
-  const { dryRun } = context;
+  const { backup, dryRun } = context;
 
-  if (dryRun) {
+  if (backup || dryRun) {
     proceed();
 
     return;

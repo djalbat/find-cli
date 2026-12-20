@@ -28,7 +28,7 @@ export default function findOperation(proceed, abort, context) {
   );
 }
 
-function prepare(context) {
+export function prepare(context) {
   const rootDirectoryPaths = retrieveRootDirectoryPaths(),
         ignoredFilePathRules = retrieveIgnoredFilePathRules(),
         permittedFilePathRules = retrievePermittedFilePathRules(),
@@ -46,7 +46,7 @@ function prepare(context) {
   return rootDirectoryPaths;
 }
 
-function cleanUp(context) {
+export function cleanUp(context) {
   delete context.rootDirectoryPaths;
   delete context.ignoredFilePathRules;
   delete context.permittedFilePathRules;

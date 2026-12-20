@@ -11,9 +11,9 @@ import { INVALID_GLOB_REGEX_OR_STRING_MESSAGE } from "../../messages";
 const { prompt } = shellUtilities;
 
 export default function rulePromptOperation(proceed, abort, context) {
-  const { dryRun } = context;
+  const { backup, dryRun } = context;
 
-  if (dryRun) {
+  if (backup || dryRun) {
     proceed();
 
     return;

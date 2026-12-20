@@ -2,6 +2,7 @@
 
 export const FIND_COMMAND = "find";
 export const HELP_COMMAND = "help";
+export const BACKUP_COMMAND = "backup";
 export const VERSION_COMMAND = "version";
 export const INITIALISE_COMMAND = "initialise";
 export const ADD_ROOT_DIRECTORY_PATH_COMMAND = "add-root-directory";  ///

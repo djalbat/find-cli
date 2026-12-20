@@ -3,9 +3,9 @@
 import { ruleFromStringAnchoredAndDirectory } from "../utilities/rule";
 
 export default function ruleOperation(proceed, abort, context) {
-  const { dryRun } = context;
+  const { dryRun, backup } = context;
 
-  if (dryRun) {
+  if (dryRun || backup) {
     proceed();
 
     return;

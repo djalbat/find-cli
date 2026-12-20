@@ -5,9 +5,9 @@ import { retrievePreviousRules } from "../../configuration";
 import { NO_PREVIOUS_RULES_MESSAGE } from "../../messages";
 
 export default function previousRulePromptOperation(proceed, abort, context) {
-  const { dryRun } = context;
+  const { backup, dryRun } = context;
 
-  if (dryRun) {
+  if (backup || dryRun) {
     proceed();
 
     return;

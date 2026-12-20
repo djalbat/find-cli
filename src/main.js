@@ -2,6 +2,7 @@
 
 import findAction from "./action/find";
 import helpAction from "./action/help";
+import backupAction from "./action/backup";
 import versionAction from "./action/version";
 import initialiseAction from "./action/initialise";
 import addRootDirectoryPathAction from "./action/addRootDirectoryPath";
@@ -12,6 +13,7 @@ import { NO_ARGUMENT_GIVEN_MESSAGE, COMMAND_NOT_RECOGNISED_MESSAGE } from "./mes
 import { DEFAULT_REGEX, DEFAULT_STRING, DEFAULT_FORMAT, DEFAULT_DRY_RUN, DEFAULT_QUIETLY, DEFAULT_PREVIOUS, DEFAULT_INTERACTIVE } from "./defaults";
 import { FIND_COMMAND,
          HELP_COMMAND,
+         BACKUP_COMMAND,
          VERSION_COMMAND,
          INITIALISE_COMMAND,
          ADD_ROOT_DIRECTORY_PATH_COMMAND,
@@ -30,6 +32,12 @@ export default function main(command, argument, options) {
   switch (command) {
     case HELP_COMMAND: {
       helpAction();
+
+      break;
+    }
+
+    case BACKUP_COMMAND: {
+      backupAction();
 
       break;
     }
